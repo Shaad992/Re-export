@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>3D Toggle + Re-export Info</title>
+  <style>
+    :root {
+      --bg-dark: radial-gradient(circle at center, #101010 0%, #000000 100%);
+      --bg-light: linear-gradient(to bottom, #f9f9f9, #dcdcdc);
+      --accent-glow: #00ff88;
+      --neon-glow: 0 0 12px #00ff88, 0 0 24px #00ff88;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: var(--bg-dark);
+      transition: background 0.7s ease, color 0.7s ease;
+      overflow-x: hidden;
+      perspective: 1200px;
+      padding-top: 130px;
+    }
+
+    body.light-mode {
+      background: var(--bg-light);
+      color: #111;
+    }
+
+    .toggle-container {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      width: 180px;
+      height: 95px;
+      background: linear-gradient(145deg, #2c2c2c, #1a1a1a);
+      border-radius: 60px;
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.5),
+        inset -6px -6px 12px rgba(255,255,255,0.04),
+        inset 6px 6px 12px rgba(0,0,0,0.6);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      z-index: 999;
+      transition: all 0.5s ease;
+      transform-style: preserve-3d;
+    }
+
+    .toggle-container.on {
+      background: linear-gradient(145deg, #e0ffe0, #b5fbb5);
+      box-shadow:
+        0 0 45px rgba(0,255,0,0.5),
+        inset -4px -4px 12px rgba(0,255,0,0.1),
+        inset 4px 4px 12px rgba(0,255,0,0.25);
+    }
+
+    .slider {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      left: 8px;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #eeeeee, #333333);
+      box-shadow:
+        inset -4px -4px 10px rgba(255,255,255,0.15),
+        inset 4px 4px 14px rgba(0,0,0,0.7),
+        0 8px 20px rgba(0,0,0,0.4);
+      transition: all 0.5s ease;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      color: #fff;
+    }
+
+    .toggle-container.on .slider {
+      left: calc(100% - 70px - 8px);
+      background: radial-gradient(circle at 30% 30%, #00ff00, #004d00);
+      color: #000;
+    }
+
+    .icon {
+      position: absolute;
+      transition: opacity 0.3s ease;
+    }
+
+    .sun { opacity: 0; }
+    .moon { opacity: 1; }
+
+    .toggle-container.on .sun { opacity: 1; }
+    .toggle-container.on .moon { opacity: 0; }
+
+    .light {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #111;
+      transition: all 0.3s ease;
+    }
+
+    .light.left {
+      background: red;
+      box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+      animation: pulse-red 1.5s infinite;
+    }
+
+    .light.right {
+      background: #111;
+    }
+
+    .toggle-container.on .light.left {
+      background: #111;
+      animation: none;
+      box-shadow: none;
+    }
+
+    .toggle-container.on .light.right {
+      background: #00ff00;
+      box-shadow: var(--neon-glow);
+      animation: pulse-green 1.5s infinite;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 16px rgba(255, 0, 0, 0.7); }
+      50% { box-shadow: 0 0 24px rgba(255, 0, 0, 1); }
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 22px rgba(0, 255, 0, 0.7); }
+      50% { box-shadow: 0 0 32px rgba(0, 255, 0, 1); }
+    }
+
+    .info-section {
+      margin: 40px auto 100px;
+      padding: 30px;
+      max-width: 900px;
+      background: linear-gradient(145deg, #ffffff, #dddddd);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.3),
+        inset 6px 6px 10px rgba(255,255,255,0.5),
+        inset -4px -4px 10px rgba(0,0,0,0.1);
+      border-radius: 20px;
+      font-size: 1rem;
+      line-height: 1.8;
+      opacity: 0;
+      transform: translateY(50px);
+      transition: all 0.7s ease;
+    }
+
+    .info-section.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .info-section h2 {
+      font-size: 1.6rem;
+      margin-bottom: 20px;
+      text-align: center;
+      color: #333;
+      text-shadow: 1px 1px 0 #fff;
+    }
+
+    .info-section ul {
+      padding-left: 24px;
+    }
+
+    .info-section li {
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 500px) {
+      body {
+        padding-top: 100px;
+      }
+
+      .toggle-container {
+        width: 130px;
+        height: 60px;
+        padding: 0 12px;
+      }
+
+      .slider {
+        width: 42px;
+        height: 42px;
+        font-size: 1.2rem;
+      }
+
+      .toggle-container.on .slider {
+        left: calc(100% - 42px - 6px);
+      }
+
+      .light {
+        width: 14px;
+        height: 14px;
+      }
+
+      .info-section {
+        padding: 20px;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toggle-container" id="toggle">
+  <div class="light left"></div>
+  <div class="slider">
+    <div class="icon sun">☀️</div>
+    <div class="icon moon">🌙</div>
+  </div>
+  <div class="light right"></div>
+</div>
+
+<div class="info-section" id="infoSection">
+  <h2>Dubai se Re-export Details</h2>
+  <ul>
+    <li>✔️ <strong>Documents sambhal ke rakho:</strong> Import & re-export ke asli invoices, bills of entry, aur shipping papers zaruri hain. Customs ya audit time par yeh documents proof ke kaam aate hain.</li>
+    <li>✔️ <strong>Freezone mein VAT nahi lagta:</strong> Agar goods Freezone se directly export ho rahe hain to 0% VAT. Lekin agar mainland se jaa rahe hain, to VAT (5%) lag sakta hai.</li>
+    <li>✔️ <strong>6–12 mahine ka time limit:</strong> Imported maal ko ek specific time (180–365 din) ke andar re-export karna padta hai. Uske baad duty lag sakti hai.</li>
+    <li>✔️ <strong>Duty refund lene ke liye proof:</strong> Agar aap import duty wapas lena chahte ho, to export ka proof aur import duty ka bill dikhana padta hai.</li>
+    <li>✔️ <strong>HS Code aur Origin sahi likho:</strong> Galat HS code ya wrong country of origin likhne se penalty ya maal rok sakta hai.</li>
+    <li>✔️ <strong>Sirf labeling ya packaging change allowed:</strong> Product ke andar koi major modification allowed nahi hai bina customs approval ke.</li>
+    <li>✔️ <strong>Export country ka rule check karo:</strong> Jaise ki wood treatment, halal, ya CE certificate — sab kuch destination country ke hisaab se match hona chahiye.</li>
+    <li>✔️ <strong>Exit Certificate lo:</strong> UAE customs se official export proof lena zaruri hai. Iske bina file close nahi hoti aur refund bhi nahi milta.</li>
+    <li>✔️ <strong>Late filing mat karo:</strong> Customs filing agar late ya galat hui to penalty lagti hai. Time pe aur sahi format mein file karo.</li>
+  </ul>
+</div>
+
+<script>
+  const toggle = document.getElementById('toggle');
+  const body = document.body;
+  const info = document.getElementById('infoSection');
+
+  toggle.addEventListener('click', () => {
+    toggle.classList.toggle('on');
+    body.classList.toggle('light-mode');
+    info.classList.toggle('show');
+  });
+</script>
+
+</body>
+</html>
